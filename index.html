@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
     --teal:#0B6B5E; --teal-2:#0E8577; --teal-dark:#083F38;
@@ -466,14 +467,14 @@
     </div>
     <div class="panel" style="margin-top:14px">
       <h3 style="margin:0 0 6px">Admin panel</h3>
-      <p style="margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.6">Run the store from the full desktop dashboard — orders, products, customers, stores and settings. It is a regular web panel, not part of this Mini App.</p>
-      <button class="btn btn-teal btn-block" onclick="openAdmin()">Open admin panel</button>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.6">Run the store from the full desktop dashboard — orders, products, customers, stores and settings. It opens in your browser, outside this Mini App: it is this same shop link with <b style="color:var(--ink)">?mode=admin</b> added at the end.</p>
+      <a class="btn btn-teal btn-block" href="?mode=admin" target="_blank" rel="noopener" onclick="return openAdmin(event)">Open admin panel ↗</a>
     </div>
   </section>
 
   <footer>
     <span>QuickOrder · Yangon, Myanmar</span>
-    <span><a href="#" onclick="openAdmin();return false;" style="font-weight:700">Admin panel</a></span>
+    <span><a href="?mode=admin" target="_blank" rel="noopener" onclick="return openAdmin(event)" style="font-weight:700">Admin panel ↗</a></span>
   </footer>
 </div>
 
@@ -1024,13 +1025,40 @@ var ADMIN_ORDERS = (function(){
   return extra.slice(0,4).concat(mine, extra.slice(4));
 })();
 
-function openAdmin(){
+/* Admin lives at this same address with ?mode=admin on the end — a normal
+   browser page, separate from the Mini App. The Mini App's admin links point
+   there; a page opened with that flag loads the panel straight away. */
+function isAdminMode(){
+  var q = window.location.search || "";
+  return q.indexOf("admin") > -1 || window.location.hash === "#admin";
+}
+function showAdmin(){
   document.body.classList.add("admin-on");
   $("adminRoot").style.display = "block";
+  document.title = "QuickOrder — Admin Panel";
   window.scrollTo(0,0);
   renderAdminAll();
 }
+function openAdmin(e){
+  /* Inside Telegram, openLink hands the URL to the device browser instead of
+     keeping it in the Mini App webview. Everywhere else the link's own
+     target="_blank" does the job, so the click is let through. */
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if(tg && tg.initData && tg.openLink){
+    if(e) e.preventDefault();
+    var a = document.createElement("a"); a.href = "?mode=admin";
+    tg.openLink(a.href);
+    toast("Opening the admin panel in your browser…");
+    return false;
+  }
+  return true;
+}
 function closeAdmin(){
+  if(isAdminMode()){
+    /* Standalone admin page: the Mini App is this same address, no flag. */
+    window.location.href = window.location.pathname;
+    return;
+  }
   document.body.classList.remove("admin-on");
   $("adminRoot").style.display = "none";
   window.scrollTo(0,0);
@@ -1249,6 +1277,7 @@ function setFreeThreshold(v){
 }
 
 renderCats(); renderProducts(); renderFlash(); renderOrders(); updateBadges();
+if(isAdminMode()) showAdmin();
 </script>
 </body>
 </html>
